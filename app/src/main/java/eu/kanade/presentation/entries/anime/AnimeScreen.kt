@@ -545,7 +545,8 @@ private fun AnimeScreenSmallImpl(
                     // KMK <--
                     onClickSettings = onSettingsClicked,
                     onClickHosterPriority = onHosterPriorityClicked,
-                    onRelinkDownloadsClicked = onRelinkDownloadsClicked,
+                    changeAnimeSkipIntro = null,
+                    onClickRelinkDownloads = onRelinkDownloadsClicked,
                     changeAnimeAudioLanguage = changeAnimeAudioLanguage,
                     changeAnimeAutoDownload = changeAnimeAutoDownload,
                     onClickDetectOpeningsEndings = onDetectOpeningsEndingsClicked,
@@ -1035,7 +1036,8 @@ fun AnimeScreenLargeImpl(
                     // KMK <--
                     onClickSettings = onSettingsClicked,
                     onClickHosterPriority = onHosterPriorityClicked,
-                    onRelinkDownloadsClicked = onRelinkDownloadsClicked,
+                    changeAnimeSkipIntro = null,
+                    onClickRelinkDownloads = onRelinkDownloadsClicked,
                     changeAnimeAudioLanguage = changeAnimeAudioLanguage,
                     changeAnimeAutoDownload = changeAnimeAutoDownload,
                     onClickDetectOpeningsEndings = onDetectOpeningsEndingsClicked,
