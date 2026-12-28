@@ -12,15 +12,13 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import kotlin.math.abs
 
 class AnimeDownloadRelinker(
     private val context: Context,
-    private val provider: AnimeDownloadProvider = Injekt.get(),
-    private val cache: AnimeDownloadCache = Injekt.get(),
-    private val sourceManager: AnimeSourceManager = Injekt.get(),
+    private val provider: AnimeDownloadProvider,
+    private val cache: AnimeDownloadCache,
+    private val sourceManager: AnimeSourceManager,
 ) {
 
     data class MatchedItem(
