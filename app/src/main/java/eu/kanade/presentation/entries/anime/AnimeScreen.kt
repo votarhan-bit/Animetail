@@ -169,6 +169,7 @@ fun AnimeScreen(
     // SY -->
     onEditInfoClicked: () -> Unit,
     // SY <--
+    changeAnimeSkipIntro: (() -> Unit)? = null,
     onRelinkDownloadsClicked: (() -> Unit)? = null,
     changeAnimeAudioLanguage: (() -> Unit)?,
     changeAnimeAutoDownload: (() -> Unit)?,
@@ -267,6 +268,7 @@ fun AnimeScreen(
             // SY -->
             onEditInfoClicked = onEditInfoClicked,
             // SY <--
+            changeAnimeSkipIntro = changeAnimeSkipIntro,
             onRelinkDownloadsClicked = onRelinkDownloadsClicked,
             changeAnimeAudioLanguage = changeAnimeAudioLanguage,
             changeAnimeAutoDownload = changeAnimeAutoDownload,
@@ -330,6 +332,7 @@ fun AnimeScreen(
             onDownloadActionClicked = onDownloadActionClicked,
             onEditCategoryClicked = onEditCategoryClicked,
             onEditIntervalClicked = onEditFetchIntervalClicked,
+            changeAnimeSkipIntro = changeAnimeSkipIntro,
             onRelinkDownloadsClicked = onRelinkDownloadsClicked,
             changeAnimeAudioLanguage = changeAnimeAudioLanguage,
             changeAnimeAutoDownload = changeAnimeAutoDownload,
@@ -414,6 +417,7 @@ private fun AnimeScreenSmallImpl(
     // SY -->
     onEditInfoClicked: () -> Unit,
     // SY <--
+    changeAnimeSkipIntro: (() -> Unit)? = null,
     onRelinkDownloadsClicked: (() -> Unit)? = null,
     changeAnimeAudioLanguage: (() -> Unit)?,
     changeAnimeAutoDownload: (() -> Unit)?,
@@ -545,7 +549,7 @@ private fun AnimeScreenSmallImpl(
                     // KMK <--
                     onClickSettings = onSettingsClicked,
                     onClickHosterPriority = onHosterPriorityClicked,
-                    changeAnimeSkipIntro = null,
+                    changeAnimeSkipIntro = changeAnimeSkipIntro,
                     onClickRelinkDownloads = onRelinkDownloadsClicked,
                     changeAnimeAudioLanguage = changeAnimeAudioLanguage,
                     changeAnimeAutoDownload = changeAnimeAutoDownload,
@@ -916,6 +920,7 @@ fun AnimeScreenLargeImpl(
     // SY -->
     onEditInfoClicked: () -> Unit,
     // SY <--
+    changeAnimeSkipIntro: (() -> Unit)? = null,
     onRelinkDownloadsClicked: (() -> Unit)? = null,
     changeAnimeAudioLanguage: (() -> Unit)?,
     changeAnimeAutoDownload: (() -> Unit)?,
@@ -1036,7 +1041,7 @@ fun AnimeScreenLargeImpl(
                     // KMK <--
                     onClickSettings = onSettingsClicked,
                     onClickHosterPriority = onHosterPriorityClicked,
-                    changeAnimeSkipIntro = null,
+                    changeAnimeSkipIntro = changeAnimeSkipIntro,
                     onClickRelinkDownloads = onRelinkDownloadsClicked,
                     changeAnimeAudioLanguage = changeAnimeAudioLanguage,
                     changeAnimeAutoDownload = changeAnimeAutoDownload,
