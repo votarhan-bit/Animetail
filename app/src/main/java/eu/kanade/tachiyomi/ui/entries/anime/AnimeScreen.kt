@@ -39,6 +39,7 @@ import eu.kanade.presentation.entries.anime.AnimeAutoDownloadDialog
 import eu.kanade.presentation.entries.anime.AnimeScreen
 import eu.kanade.presentation.entries.anime.DuplicateAnimeDialog
 import eu.kanade.presentation.entries.anime.EpisodeSettingsDialog
+import eu.kanade.presentation.entries.anime.RelinkDownloadsDialog
 import eu.kanade.presentation.entries.anime.SeasonSettingsDialog
 import eu.kanade.presentation.entries.anime.components.AnimeImagesDialog
 import eu.kanade.presentation.entries.components.DeleteItemsDialog
@@ -199,6 +200,13 @@ private fun AnimeDetailContent(
         }
     }
     LocalAssistUrl.current(assistUrl)
+    val relinkFolderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.scanDownloadsFolderForRelink(uri)
+        }
+    }
     val haptic = LocalHapticFeedback.current
     val isTabletUi = isTabletUi()
     val cast = rememberAnimeCastController()
@@ -306,6 +314,11 @@ private fun AnimeDetailContent(
         },
         changeAnimeSkipIntro = viewModel::showAnimeSkipIntroDialog
             .takeIf { successState.anime.favorite && successState.anime.fetchType == FetchType.Episodes },
+        onRelinkDownloadsClicked = {
+            relinkFolderPicker.launch(null)
+        }.takeIf {
+            !successState.source.isLocalOrStub() && successState.anime.fetchType == FetchType.Episodes
+        },
         changeAnimeAudioLanguage = viewModel::showAnimeAudioLanguageDialog
             .takeIf { !successState.source.isLocalOrStub() },
         changeAnimeAutoDownload = viewModel::showAnimeAutoDownloadDialog
@@ -588,6 +601,16 @@ private fun AnimeDetailContent(
                 onValueChanged = {
                     updateSkipIntroLength(it.toLong())
                     onDismissRequest()
+                },
+            )
+        }
+
+        is AnimeViewModel.Dialog.RelinkDownloads -> {
+            RelinkDownloadsDialog(
+                state = dialog,
+                onDismissRequest = onDismissRequest,
+                onConfirm = { scanResult, moveFiles ->
+                    viewModel.confirmRelinkDownloads(scanResult, moveFiles)
                 },
             )
         }
