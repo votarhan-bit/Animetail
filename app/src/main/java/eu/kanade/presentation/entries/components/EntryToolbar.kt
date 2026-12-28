@@ -51,6 +51,7 @@ fun EntryToolbar(
     onClickSettings: (() -> Unit)?,
     // Anime only
     changeAnimeSkipIntro: (() -> Unit)?,
+    onClickRelinkDownloads: (() -> Unit)? = null,
     changeAnimeAudioLanguage: (() -> Unit)?,
     changeAnimeAutoDownload: (() -> Unit)?,
     onClickDetectOpeningsEndings: (() -> Unit)?,
