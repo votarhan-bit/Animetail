@@ -130,7 +130,7 @@ fun RelinkDownloadsDialog(
                                 )
                                 Text(
                                     text = buildString {
-                                        append("→ Ep. ${formatEpisodeNumber(item.episode.episodeNumber)}: ${item.episode.name}")
+                                        append("→ Ep. ${formatEpisodeNumber(item.episode.episodeNumber)}:${item.episode.name}")
                                         if (item.alreadyDownloaded) append(" (bereits vorhanden)")
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
