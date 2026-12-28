@@ -178,6 +178,14 @@ fun EntryToolbar(
                         )
                     }
                     // SY <--
+                    if (changeAnimeSkipIntro != null) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(AYMR.strings.action_change_intro_length),
+                                onClick = changeAnimeSkipIntro,
+                            ),
+                        )
+                    }
                     if (onClickRelinkDownloads != null) {
                         add(
                             AppBar.OverflowAction(
@@ -186,7 +194,6 @@ fun EntryToolbar(
                             ),
                         )
                     }
-
                     if (changeAnimeAudioLanguage != null) {
                         add(
                             AppBar.OverflowAction(
