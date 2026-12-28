@@ -52,7 +52,7 @@ class AnimeDownloadRelinker(
         anime: Anime,
         episodes: List<Episode>,
     ): ScanResult = withContext(Dispatchers.IO) {
-        val folder = UniFile.fromTreeUri(context, folderUri)
+        val folder = UniFile.fromUri(context, folderUri)
             ?: throw IllegalArgumentException("Der ausgewählte Ordner konnte nicht geöffnet werden.")
 
         val source = sourceManager.getOrStub(anime.source)
