@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.entries.anime
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -66,6 +67,8 @@ import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
+import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
+import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadRelinker
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
 import eu.kanade.tachiyomi.data.download.anime.model.episodeProgress
@@ -179,6 +182,7 @@ class AnimeViewModel(
     private val trackEpisode: TrackEpisode,
     private val downloadManager: AnimeDownloadManager,
     private val downloadCache: AnimeDownloadCache,
+    private val downloadProvider: AnimeDownloadProvider,
     private val getAnimeAndEpisodesAndSeasons: GetAnimeWithEpisodesAndSeasons,
     // SY -->
     private val sourceManager: AnimeSourceManager,
@@ -238,6 +242,13 @@ class AnimeViewModel(
     // In-memory cache to hold cast fetched from network so UI can show it even if DB
     // schema doesn't yet persist the cast. Keyed by anime id.
     private val castCache: MutableMap<Long, List<Credit>?> = mutableMapOf()
+
+    private val downloadRelinker = AnimeDownloadRelinker(
+        context = context,
+        provider = downloadProvider,
+        cache = downloadCache,
+        sourceManager = sourceManager,
+    )
 
     private val successState: State.Success?
         get() = state.value as? State.Success
@@ -1960,12 +1971,83 @@ class AnimeViewModel(
         data class SetEpisodeDate(val episodes: List<Episode>) : Dialog
         data object RemoveFromLibrary : Dialog
         data object ChangeAnimeSkipIntro : Dialog
+        data class RelinkDownloads(
+            val scanResult: AnimeDownloadRelinker.ScanResult? = null,
+            val isScanning: Boolean = false,
+            val isApplying: Boolean = false,
+        ) : Dialog
         data class ChangeAnimeAudioLanguage(val originalLanguage: String?) : Dialog
         data object ChangeAnimeAutoDownload : Dialog
         data object EpisodeSettingsSheet : Dialog
         data object SeasonSettingsSheet : Dialog
         data object TrackSheet : Dialog
         data object FullImages : Dialog
+    }
+
+    fun scanDownloadsFolderForRelink(folderUri: Uri) {
+        val state = successState ?: return
+        updateSuccessState {
+            it.copy(dialog = Dialog.RelinkDownloads(isScanning = true))
+        }
+        viewModelScope.launchIO {
+            try {
+                val result = downloadRelinker.scanFolder(
+                    folderUri = folderUri,
+                    anime = state.anime,
+                    episodes = state.episodes.map { it.episode },
+                )
+                updateSuccessState {
+                    it.copy(dialog = Dialog.RelinkDownloads(scanResult = result))
+                }
+            } catch (e: Throwable) {
+                logcat(LogPriority.ERROR, e) { "Fehler beim Scannen des Download-Ordners" }
+                dismissDialog()
+                snackbarHostState.showSnackbar(
+                    message = "Ordner konnte nicht gescannt werden: ${e.message ?: "Unbekannter Fehler"}",
+                )
+            }
+        }
+    }
+
+    fun confirmRelinkDownloads(
+        scanResult: AnimeDownloadRelinker.ScanResult,
+        moveFiles: Boolean,
+    ) {
+        val state = successState ?: return
+        updateSuccessState {
+            it.copy(
+                dialog = Dialog.RelinkDownloads(
+                    scanResult = scanResult,
+                    isApplying = true,
+                ),
+            )
+        }
+        viewModelScope.launchNonCancellable {
+            try {
+                val report = downloadRelinker.applyRelink(
+                    scanResult = scanResult,
+                    anime = state.anime,
+                    moveFiles = moveFiles,
+                )
+                dismissDialog()
+                val refreshedEpisodes = getEpisodesByAnimeId.await(state.anime.id)
+                    .toEpisodeListItems(state.anime)
+                updateSuccessState { it.copy(episodes = refreshedEpisodes) }
+
+                val message = buildString {
+                    append("${report.linkedCount} Episode(n) zugeordnet")
+                    if (report.skippedCount > 0) append(", ${report.skippedCount} übersprungen")
+                    if (report.failedCount > 0) append(", ${report.failedCount} fehlgeschlagen")
+                }
+                snackbarHostState.showSnackbar(message = message)
+            } catch (e: Throwable) {
+                logcat(LogPriority.ERROR, e) { "Fehler beim Zuordnen der Downloads" }
+                dismissDialog()
+                snackbarHostState.showSnackbar(
+                    message = "Zuordnung fehlgeschlagen: ${e.message ?: "Unbekannter Fehler"}",
+                )
+            }
+        }
     }
 
     fun dismissDialog() {
