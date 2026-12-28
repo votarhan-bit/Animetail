@@ -178,14 +178,15 @@ fun EntryToolbar(
                         )
                     }
                     // SY <--
-                    if (changeAnimeSkipIntro != null) {
+                    if (onClickRelinkDownloads != null) {
                         add(
                             AppBar.OverflowAction(
-                                title = stringResource(AYMR.strings.action_change_intro_length),
-                                onClick = changeAnimeSkipIntro,
+                                title = "Downloads aus Ordner zuordnen",
+                                onClick = onClickRelinkDownloads,
                             ),
                         )
                     }
+
                     if (changeAnimeAudioLanguage != null) {
                         add(
                             AppBar.OverflowAction(
