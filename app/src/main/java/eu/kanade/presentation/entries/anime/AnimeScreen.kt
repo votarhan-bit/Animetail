@@ -169,7 +169,7 @@ fun AnimeScreen(
     // SY -->
     onEditInfoClicked: () -> Unit,
     // SY <--
-    changeAnimeSkipIntro: (() -> Unit)?,
+    onRelinkDownloadsClicked: (() -> Unit)? = null,
     changeAnimeAudioLanguage: (() -> Unit)?,
     changeAnimeAutoDownload: (() -> Unit)?,
     onDetectOpeningsEndingsClicked: (() -> Unit)?,
@@ -414,7 +414,7 @@ private fun AnimeScreenSmallImpl(
     // SY -->
     onEditInfoClicked: () -> Unit,
     // SY <--
-    changeAnimeSkipIntro: (() -> Unit)?,
+    onRelinkDownloadsClicked: (() -> Unit)? = null,
     changeAnimeAudioLanguage: (() -> Unit)?,
     changeAnimeAutoDownload: (() -> Unit)?,
     onDetectOpeningsEndingsClicked: (() -> Unit)?,
@@ -915,7 +915,7 @@ fun AnimeScreenLargeImpl(
     // SY -->
     onEditInfoClicked: () -> Unit,
     // SY <--
-    changeAnimeSkipIntro: (() -> Unit)?,
+    onRelinkDownloadsClicked: (() -> Unit)? = null,
     changeAnimeAudioLanguage: (() -> Unit)?,
     changeAnimeAutoDownload: (() -> Unit)?,
     onDetectOpeningsEndingsClicked: (() -> Unit)?,
