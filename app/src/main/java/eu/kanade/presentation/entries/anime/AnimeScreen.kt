@@ -267,7 +267,7 @@ fun AnimeScreen(
             // SY -->
             onEditInfoClicked = onEditInfoClicked,
             // SY <--
-            changeAnimeSkipIntro = changeAnimeSkipIntro,
+            onRelinkDownloadsClicked = onRelinkDownloadsClicked,
             changeAnimeAudioLanguage = changeAnimeAudioLanguage,
             changeAnimeAutoDownload = changeAnimeAutoDownload,
             onDetectOpeningsEndingsClicked = onDetectOpeningsEndingsClicked,
@@ -330,7 +330,7 @@ fun AnimeScreen(
             onDownloadActionClicked = onDownloadActionClicked,
             onEditCategoryClicked = onEditCategoryClicked,
             onEditIntervalClicked = onEditFetchIntervalClicked,
-            changeAnimeSkipIntro = changeAnimeSkipIntro,
+            onRelinkDownloadsClicked = onRelinkDownloadsClicked,
             changeAnimeAudioLanguage = changeAnimeAudioLanguage,
             changeAnimeAutoDownload = changeAnimeAutoDownload,
             onDetectOpeningsEndingsClicked = onDetectOpeningsEndingsClicked,
@@ -545,7 +545,7 @@ private fun AnimeScreenSmallImpl(
                     // KMK <--
                     onClickSettings = onSettingsClicked,
                     onClickHosterPriority = onHosterPriorityClicked,
-                    changeAnimeSkipIntro = changeAnimeSkipIntro,
+                    onRelinkDownloadsClicked = onRelinkDownloadsClicked,
                     changeAnimeAudioLanguage = changeAnimeAudioLanguage,
                     changeAnimeAutoDownload = changeAnimeAutoDownload,
                     onClickDetectOpeningsEndings = onDetectOpeningsEndingsClicked,
@@ -1035,7 +1035,7 @@ fun AnimeScreenLargeImpl(
                     // KMK <--
                     onClickSettings = onSettingsClicked,
                     onClickHosterPriority = onHosterPriorityClicked,
-                    changeAnimeSkipIntro = changeAnimeSkipIntro,
+                    onRelinkDownloadsClicked = onRelinkDownloadsClicked,
                     changeAnimeAudioLanguage = changeAnimeAudioLanguage,
                     changeAnimeAutoDownload = changeAnimeAutoDownload,
                     onClickDetectOpeningsEndings = onDetectOpeningsEndingsClicked,
