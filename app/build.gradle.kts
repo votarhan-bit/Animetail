@@ -67,6 +67,7 @@ android {
         val release = getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = debug.signingConfig
 
             proguardFiles("proguard-android-optimize.txt", "proguard-rules.pro")
         }
