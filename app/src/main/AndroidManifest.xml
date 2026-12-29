@@ -51,7 +51,7 @@
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:hardwareAccelerated="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/anima_logo"
         android:label="AniMa"
         android:largeHeap="true"
         android:localeConfig="@xml/locales_config"
