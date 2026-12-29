@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    name: Build Debug APK
+    name: Build Release APK
     runs-on: 'ubuntu-26.04'
 
     steps:
@@ -26,11 +26,24 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
+      - name: Decode Keystore
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          echo "$SIGNING_KEY" | tr -d '\r\n ' | base64 -d > "${{ github.workspace }}/anima-release.jks"
+
+      - name: Build Signed Release APK
+        env:
+          MIHON_GITHUB_RELEASE: "true"
+          storeFile: ${{ github.workspace }}/anima-release.jks
+          storePassword: ${{ secrets.KEY_STORE_PASSWORD }}
+          keyAlias: ${{ secrets.ALIAS }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: animetail-custom-debug
-          path: app/build/outputs/apk/debug/**/*.apk
+          name: AniMa-Release-APKs
+          path: app/build/outputs/apk/**/*release*.apk
+          if-no-files-found: error
