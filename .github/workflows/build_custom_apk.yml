@@ -32,6 +32,14 @@ jobs:
         run: |
           echo "$SIGNING_KEY" | tr -d '\r\n ' | base64 -d > "${{ github.workspace }}/anima-release.jks"
 
+      - name: Decode Google Drive Client Secrets
+        env:
+          GOOGLE_DRIVE_CLIENT_SECRETS: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRETS }}
+        run: |
+          mkdir -p app/src/main/assets
+          echo "$GOOGLE_DRIVE_CLIENT_SECRETS" | tr -d '\r\n ' | base64 -d > app/src/main/assets/client_secrets.json
+          test -s app/src/main/assets/client_secrets.json
+
       - name: Build Signed Release APK
         env:
           MIHON_GITHUB_RELEASE: "true"
