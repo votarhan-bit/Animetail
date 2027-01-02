@@ -85,6 +85,7 @@ import eu.kanade.tachiyomi.data.download.anime.model.episodeProgress
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
+import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
@@ -2895,26 +2896,32 @@ class PlayerViewModel(
     private suspend fun updateEpisodeProgressOnComplete(currentEp: Episode) {
         if (isNetworkStreamSession) return
         currentEp.seen = true
+        saveEpisodeProgress(currentEp)
+        saveEpisodeHistory(currentEp)
         updateTrackEpisodeSeen(currentEp)
         deleteEpisodeIfNeeded(currentEp)
 
         val markDuplicateAsSeen = libraryPreferences.markDuplicateSeenEpisodeAsSeen.get()
             .contains(LibraryPreferences.MARK_DUPLICATE_EPISODE_SEEN_EXISTING)
-        if (!markDuplicateAsSeen) return
-
-        val duplicateUnseenEpisodes = currentPlaylist.value
-            .mapNotNull { episode ->
-                if (
-                    !episode.seen &&
-                    episode.isRecognizedNumber &&
-                    episode.episode_number == currentEp.episode_number
-                ) {
-                    EpisodeUpdate(id = episode.id!!, seen = true)
-                } else {
-                    null
+        if (markDuplicateAsSeen) {
+            val duplicateUnseenEpisodes = currentPlaylist.value
+                .mapNotNull { episode ->
+                    if (
+                        !episode.seen &&
+                        episode.isRecognizedNumber &&
+                        episode.episode_number == currentEp.episode_number
+                    ) {
+                        EpisodeUpdate(id = episode.id!!, seen = true)
+                    } else {
+                        null
+                    }
                 }
-            }
-        updateEpisode.awaitAll(duplicateUnseenEpisodes)
+            updateEpisode.awaitAll(duplicateUnseenEpisodes)
+        }
+
+        if (!incognitoMode) {
+            SyncDataJob.startNow(context)
+        }
     }
 
     private fun downloadNextEpisodes() {
