@@ -1,7 +1,10 @@
 package eu.kanade.domain.items.chapter.interactor
 
+import android.content.Context
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.download.manga.interactor.DeleteChapterDownload
+import eu.kanade.domain.sync.SyncPreferences
+import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.core.common.util.system.logcat
@@ -14,10 +17,12 @@ import tachiyomi.domain.items.chapter.repository.ChapterRepository
 
 @Inject
 class SetReadStatus(
+    private val context: Context,
     private val downloadPreferences: DownloadPreferences,
     private val deleteDownload: DeleteChapterDownload,
     private val mangaRepository: MangaRepository,
     private val chapterRepository: ChapterRepository,
+    private val syncPreferences: SyncPreferences,
 ) {
 
     private val mapper = { chapter: Chapter, read: Boolean ->
@@ -56,6 +61,10 @@ class SetReadStatus(
                         chapters = chapters.toTypedArray(),
                     )
                 }
+        }
+
+        if (syncPreferences.isSyncEnabled() && syncPreferences.getSyncTriggerOptions().syncOnChapterRead) {
+            SyncDataJob.startNow(context)
         }
 
         Result.Success
