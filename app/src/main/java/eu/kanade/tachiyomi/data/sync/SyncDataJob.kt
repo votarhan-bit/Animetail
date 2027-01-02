@@ -3,10 +3,13 @@ package eu.kanade.tachiyomi.data.sync
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
@@ -14,13 +17,12 @@ import androidx.work.WorkInfo
 import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import dev.zacsweers.metro.Inject
-import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
-import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import eu.kanade.tachiyomi.util.system.workManager
+import kotlinx.coroutines.CancellationException
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
@@ -43,19 +45,20 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
     override suspend fun doWork(): Result {
         graph.inject(this)
 
-        if (tags.contains(TAG_AUTO)) {
-            // Find a running manual worker. If exists, try again later
-            if (context.workManager.isRunning(TAG_MANUAL)) {
-                return Result.retry()
-            }
+        if (tags.contains(TAG_AUTO) && context.workManager.isRunning(TAG_MANUAL)) {
+            return Result.retry()
         }
 
-        setForegroundSafely()
+        if (tags.contains(TAG_MANUAL) && context.workManager.isRunning(TAG_AUTO)) {
+            return Result.retry()
+        }
 
         libraryJobProgress.setSyncing(true)
         return try {
             syncManager.syncData()
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             notifier.showSyncError(e.message)
@@ -85,8 +88,13 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
         const val TAG_MANUAL = "$TAG_JOB:manual"
         private const val TAG_CHAINED = "$TAG_JOB:chained"
 
+        private val networkConstraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
         /** A sync to chain before or after another job, such as a manual library update. */
         fun chainedRequest(): OneTimeWorkRequest = OneTimeWorkRequestBuilder<SyncDataJob>()
+            .setConstraints(networkConstraints)
             .addTag(TAG_JOB)
             .addTag(TAG_MANUAL)
             .addTag(TAG_CHAINED)
@@ -108,6 +116,8 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
                     10,
                     TimeUnit.MINUTES,
                 )
+                    .setConstraints(networkConstraints)
+                    .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
                     .addTag(TAG_JOB)
                     .addTag(TAG_AUTO)
                     .build()
@@ -118,17 +128,23 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
             }
         }
 
+        @Suppress("MagicNumber")
         fun startNow(context: Context) {
             val wm = context.workManager
-            if (wm.isRunning(TAG_JOB)) {
-                // Already running either as a scheduled or manual job
+            val hasEnqueuedManual = wm.getWorkInfosForUniqueWork(TAG_MANUAL)
+                .get()
+                .any { it.state == WorkInfo.State.ENQUEUED }
+            if (hasEnqueuedManual) {
                 return
             }
+
             val request = OneTimeWorkRequestBuilder<SyncDataJob>()
+                .setConstraints(networkConstraints)
+                .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
                 .addTag(TAG_JOB)
                 .addTag(TAG_MANUAL)
                 .build()
-            context.workManager.enqueueUniqueWork(TAG_MANUAL, ExistingWorkPolicy.KEEP, request)
+            wm.enqueueUniqueWork(TAG_MANUAL, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
         fun stop(context: Context) {
