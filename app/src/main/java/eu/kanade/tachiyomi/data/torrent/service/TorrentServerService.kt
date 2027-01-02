@@ -36,13 +36,18 @@ class TorrentServerService : Service() {
     override fun onBind(p0: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!torrentPreferences.torrServerEnable().get()) {
+            stopServer()
+            return START_NOT_STICKY
+        }
+
         intent?.let {
             if (it.action != null) {
                 when (it.action) {
                     ACTION_START -> {
                         startServer()
                         notification(applicationContext)
-                        return START_STICKY
+                        return START_NOT_STICKY
                     }
 
                     ACTION_STOP -> {
@@ -56,6 +61,11 @@ class TorrentServerService : Service() {
     }
 
     private fun startServer() {
+        if (!torrentPreferences.torrServerEnable().get()) {
+            stopServer()
+            return
+        }
+
         serviceScope.launch {
             val preferredPortStr = torrentPreferences.torrServerPort().get()
             val preferredPort = preferredPortStr.toIntOrNull() ?: 8090
@@ -84,9 +94,9 @@ class TorrentServerService : Service() {
     }
 
     private fun stopServer() {
+        applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
         serviceScope.launch {
-            TorrServer.stopServer()
-            applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
+            runCatching { TorrServer.stopServer() }
             stopSelf()
         }
     }
@@ -145,6 +155,10 @@ class TorrentServerService : Service() {
             try {
                 val appContext = context.applicationContext
                 val appGraph = appContext.appGraph
+                if (!appGraph.torrentPreferences.torrServerEnable().get()) {
+                    logcat(LogPriority.DEBUG) { "Torrent server is disabled in preferences, skipping start" }
+                    return
+                }
                 val api = appGraph.torrentServerApi
                 val preferredPort = appGraph.torrentPreferences.torrServerPort().get().toIntOrNull() ?: 8090
                 if (api.getPort() == 0) {
@@ -177,9 +191,13 @@ class TorrentServerService : Service() {
         }
 
         suspend fun wait(context: Context, timeout: Int = -1): Boolean {
+            val appGraph = context.applicationContext.appGraph
+            if (!appGraph.torrentPreferences.torrServerEnable().get()) {
+                return false
+            }
+
             var count = 0
             val timeoutCount = if (timeout < 0) 20 else timeout
-            val appGraph = context.applicationContext.appGraph
             val api = appGraph.torrentServerApi
 
             // Ensure API has a port set before checking echo
