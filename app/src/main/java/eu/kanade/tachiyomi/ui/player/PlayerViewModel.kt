@@ -57,6 +57,7 @@ import eu.kanade.domain.entries.anime.interactor.SetAnimeViewerFlags
 import eu.kanade.domain.entries.anime.interactor.UpdateAnime
 import eu.kanade.domain.items.episode.model.toDbEpisode
 import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
+import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.track.anime.interactor.TrackEpisode
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
@@ -258,6 +259,7 @@ class PlayerViewModel(
     private val localEpisodeThumbnailManager: LocalEpisodeThumbnailManager,
     private val trackerManager: TrackerManager,
     private val json: Json,
+    private val syncPreferences: SyncPreferences,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -1794,6 +1796,17 @@ class PlayerViewModel(
         mediaTitle.update { _ -> episode.name }
         _isEpisodeOnline.update { _ -> isEpisodeOnline() == true }
         mpv.setPropertyDouble("user-data/current-anime/episode-number", episode.episode_number.toDouble())
+        if (!isNetworkStreamSession) {
+            viewModelScope.launchIO {
+                if (
+                    !incognitoMode &&
+                    syncPreferences.isSyncEnabled() &&
+                    syncPreferences.getSyncTriggerOptions().syncOnEpisodeOpen
+                ) {
+                    SyncDataJob.startNow(context)
+                }
+            }
+        }
     }
 
     private fun initEpisodeList(anime: Anime): List<Episode> {
@@ -2919,8 +2932,14 @@ class PlayerViewModel(
             updateEpisode.awaitAll(duplicateUnseenEpisodes)
         }
 
-        if (!incognitoMode) {
-            SyncDataJob.startNow(context)
+        if (
+            !incognitoMode &&
+            syncPreferences.isSyncEnabled() &&
+            syncPreferences.getSyncTriggerOptions().syncOnEpisodeSeen
+        ) {
+            withIOContext {
+                SyncDataJob.startNow(context)
+            }
         }
     }
 
