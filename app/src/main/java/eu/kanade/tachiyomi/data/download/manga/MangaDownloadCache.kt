@@ -60,7 +60,7 @@ import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.storage.service.StorageManager
 import java.io.File
-import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -86,10 +86,10 @@ class MangaDownloadCache(
         .shareIn(scope, SharingStarted.Lazily, 1)
 
     /**
-     * The interval after which this cache should be invalidated. 1 hour shouldn't cause major
-     * issues, as the cache is only used for UI feedback.
+     * The interval after which this cache should be invalidated. In-app downloads and deletions
+     * update the cache directly, so a longer interval avoids unnecessary filesystem scans.
      */
-    private val renewInterval = 1.hours.inWholeMilliseconds
+    private val renewInterval = 7.days.inWholeMilliseconds
 
     /**
      * The last time the cache was refreshed.
@@ -121,6 +121,7 @@ class MangaDownloadCache(
     init {
         // Attempt to read cache file
         initJob = scope.launchIO {
+            var loadedFromDisk = false
             rootDownloadsDirMutex.withLock {
                 try {
                     if (diskCacheFile.baseFile.exists()) {
@@ -132,16 +133,27 @@ class MangaDownloadCache(
                         }
                         rootDownloadsDir = diskCache
                         lastRenew = System.currentTimeMillis()
+                        loadedFromDisk = true
                     }
                 } catch (e: Throwable) {
                     logcat(LogPriority.ERROR, e) { "Failed to initialize from disk cache" }
                     diskCacheFile.delete()
                 }
             }
+            if (loadedFromDisk) {
+                _changes.trySend(Unit)
+            }
         }
 
         storageManager.changes
-            .onEach { invalidateCache() }
+            .onEach {
+                initJob.join()
+                val currentDirUri = rootDownloadsDirMutex.withLock { rootDownloadsDir.dir?.uri }
+                val newDirUri = storageManager.getDownloadsDirectory()?.uri
+                if (newDirUri != currentDirUri) {
+                    invalidateCache()
+                }
+            }
             .launchIn(scope)
     }
 
@@ -365,11 +377,17 @@ class MangaDownloadCache(
             return
         }
 
+        var didRenew = false
         val previousRenewal = renewalJob
         val renewal = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
             previousRenewal?.join()
             // The disk index is older than this scan and would replace it if read afterwards
             initJob.join()
+
+            if (!force && lastRenew + renewInterval >= System.currentTimeMillis()) {
+                return@launch
+            }
+            didRenew = true
 
             if (force) {
                 diskCacheFile.delete()
@@ -443,14 +461,14 @@ class MangaDownloadCache(
             synchronized(this) {
                 if (renewalJob !== renewal) return@synchronized
                 renewalJob = null
-                if (exception is CancellationException) return@synchronized
+                if (!didRenew || exception is CancellationException) return@synchronized
                 lastRenew = System.currentTimeMillis()
                 notifyChanges()
             }
         }
         if (force) previousRenewal?.cancel()
         renewal.start()
-        if (notifyOnIndexStart) notifyChanges()
+        if (notifyOnIndexStart && (force || !initJob.isActive)) notifyChanges()
     }
 
     private suspend fun getSources(): List<MangaSource> {
