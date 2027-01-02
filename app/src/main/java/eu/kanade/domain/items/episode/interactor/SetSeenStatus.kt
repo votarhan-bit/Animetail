@@ -1,7 +1,10 @@
 package eu.kanade.domain.items.episode.interactor
 
+import android.content.Context
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.download.anime.interactor.DeleteEpisodeDownload
+import eu.kanade.domain.sync.SyncPreferences
+import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.core.common.util.system.logcat
@@ -14,10 +17,12 @@ import tachiyomi.domain.items.episode.repository.EpisodeRepository
 
 @Inject
 class SetSeenStatus(
+    private val context: Context,
     private val downloadPreferences: DownloadPreferences,
     private val deleteDownload: DeleteEpisodeDownload,
     private val animeRepository: AnimeRepository,
     private val episodeRepository: EpisodeRepository,
+    private val syncPreferences: SyncPreferences,
 ) {
 
     private val mapper = { episode: Episode, read: Boolean ->
@@ -57,6 +62,10 @@ class SetSeenStatus(
                         episodes = episodes.toTypedArray(),
                     )
                 }
+        }
+
+        if (syncPreferences.isSyncEnabled() && syncPreferences.getSyncTriggerOptions().syncOnEpisodeSeen) {
+            SyncDataJob.startNow(context)
         }
 
         Result.Success
