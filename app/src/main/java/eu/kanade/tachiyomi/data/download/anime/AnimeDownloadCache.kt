@@ -57,7 +57,7 @@ import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.storage.service.StorageManager
 import java.io.File
-import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -84,14 +84,15 @@ class AnimeDownloadCache(
         .shareIn(scope, SharingStarted.Lazily, 1)
 
     /**
-     * The interval after which this cache should be invalidated. 1 hour shouldn't cause major
-     * issues, as the cache is only used for UI feedback.
+     * The interval after which this cache should be invalidated. In-app downloads and deletions
+     * update the cache directly, so a longer interval avoids unnecessary filesystem scans.
      */
-    private val renewInterval = 1.hours.inWholeMilliseconds
+    private val renewInterval = 7.days.inWholeMilliseconds
 
     /**
      * The last time the cache was refreshed.
      */
+    @Volatile
     private var lastRenew = 0L
     private var renewalJob: Job? = null
     private val initJob: Job
@@ -138,7 +139,13 @@ class AnimeDownloadCache(
         }
 
         storageManager.changes
-            .onEach { invalidateCache() }
+            .onEach {
+                initJob.join()
+                val newDirUri = storageManager.getDownloadsDirectory()?.uri
+                if (newDirUri != rootDownloadsDir.dir?.uri) {
+                    invalidateCache()
+                }
+            }
             .launchIn(scope)
     }
 
@@ -357,6 +364,7 @@ class AnimeDownloadCache(
     }
 
     fun invalidateCache(notifyOnIndexStart: Boolean = true) {
+        initJob.cancel()
         lastRenew = 0L
         renewalJob?.cancel()
         diskCacheFile.delete()
@@ -372,7 +380,14 @@ class AnimeDownloadCache(
             return
         }
 
+        var didRenew = false
         renewalJob = scope.launchIO {
+            initJob.join()
+            if (lastRenew + renewInterval >= System.currentTimeMillis()) {
+                return@launchIO
+            }
+            didRenew = true
+
             if (lastRenew == 0L) {
                 _isInitializing.emit(true)
             }
@@ -439,6 +454,7 @@ class AnimeDownloadCache(
             }
         }.also {
             it.invokeOnCompletion(onCancelling = true) { exception ->
+                if (!didRenew) return@invokeOnCompletion
                 // Counting it as done would skip the renewal that replaces it
                 if (exception is CancellationException) return@invokeOnCompletion
                 if (exception != null) {
@@ -448,7 +464,7 @@ class AnimeDownloadCache(
                 notifyChanges()
             }
         }
-        if (notifyOnIndexStart) notifyChanges()
+        if (notifyOnIndexStart && !initJob.isActive) notifyChanges()
     }
 
     private fun getSources(): List<AnimeSource> {
